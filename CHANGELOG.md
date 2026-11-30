@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.0.0](https://github.com/mcsrobert/openbao-rotation-reminders/compare/v1.1.0...v2.0.0) (2026-11-30)
+
+
+### ⚠ BREAKING CHANGES
+
+* **deps:** Update renovatebot/pre-commit-hooks ( 44.264.1 ➔ 45.4.0 )
+
+### Miscellaneous Chores
+
+* **deps:** Update renovatebot/pre-commit-hooks ( 44.264.1 ➔ 45.4.0 ) ([8c703ce](https://github.com/mcsrobert/openbao-rotation-reminders/commit/8c703ceb839ce2f1a3a2c8d3bd2f2e071f04df9f))
+
 ## [1.1.0](https://github.com/mcsrobert/openbao-rotation-reminders/compare/v1.0.1...v1.1.0) (2026-11-25)
 
 
