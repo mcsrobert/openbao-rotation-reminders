@@ -40,6 +40,12 @@
       matchManagers: ['mise', 'pre-commit', 'custom.regex'],
       matchDepNames: ['!go'],
       semanticCommitType: 'chore',
+      commitMessagePrefix: null,
+    },
+    {
+      description: 'Do not mark major GitHub Actions updates as breaking changes',
+      matchManagers: ['github-actions'],
+      commitMessagePrefix: null,
     },
   ],
 }
