@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.0.0](https://github.com/mcsrobert/openbao-rotation-reminders/compare/v1.1.0...v2.0.0) (2026-12-05)
+
+
+### ⚠ BREAKING CHANGES
+
+* **deps:** Update renovatebot/pre-commit-hooks ( 44.264.1 ➔ 45.4.0 )
+
+### Bug Fixes
+
+* **container:** update docker.io/library/golang ( 4309855 ➔ 0265811 ) ([#33](https://github.com/mcsrobert/openbao-rotation-reminders/issues/33)) ([556e6e8](https://github.com/mcsrobert/openbao-rotation-reminders/commit/556e6e876efbbe681b4b5869fd124079b3aef8da))
+
+
+### Miscellaneous Chores
+
+* **deps:** Update renovatebot/pre-commit-hooks ( 44.264.1 ➔ 45.4.0 ) ([8c703ce](https://github.com/mcsrobert/openbao-rotation-reminders/commit/8c703ceb839ce2f1a3a2c8d3bd2f2e071f04df9f))
+
 ## [1.1.0](https://github.com/mcsrobert/openbao-rotation-reminders/compare/v1.0.1...v1.1.0) (2026-11-25)
 
 
