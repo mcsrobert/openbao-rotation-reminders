@@ -81,35 +81,6 @@ func TestParseTimestamp(t *testing.T) {
 	}
 }
 
-func TestParseExpiresAt(t *testing.T) {
-	tests := []struct {
-		value string
-		want  time.Time
-		err   string
-	}{
-		{value: "2027-03-01", want: time.Date(2027, 3, 1, 0, 0, 0, 0, time.UTC)},
-		{value: " 2027-03-01 ", want: time.Date(2027, 3, 1, 0, 0, 0, 0, time.UTC)},
-		{value: "2027-03-01T12:30:00+01:00", want: time.Date(2027, 3, 1, 11, 30, 0, 0, time.UTC)},
-		{value: "2027-03-01T12:30:00.000000001Z", want: time.Date(2027, 3, 1, 12, 30, 0, 1, time.UTC)},
-		{value: "2027-02-30", err: `invalid date "2027-02-30"`},
-		{value: "2027-3-1", err: `invalid expires_at "2027-3-1" (use YYYY-MM-DD or RFC3339)`},
-		{value: "01/03/2027", err: "invalid expires_at"},
-		{value: "2027-03-01T12:30:00", err: "must include a timezone"},
-	}
-	for _, test := range tests {
-		got, err := ParseExpiresAt(test.value)
-		if test.err != "" {
-			if err == nil || !strings.Contains(err.Error(), test.err) {
-				t.Errorf("ParseExpiresAt(%q) error = %v, want %q", test.value, err, test.err)
-			}
-			continue
-		}
-		if err != nil || !got.Equal(test.want) {
-			t.Errorf("ParseExpiresAt(%q) = %v, %v, want %v", test.value, got, err, test.want)
-		}
-	}
-}
-
 func TestFormatDelta(t *testing.T) {
 	tests := []struct {
 		delta time.Duration

@@ -309,20 +309,20 @@ func TestAgainstRealOpenBao(t *testing.T) {
 	}
 
 	now := time.Now().UTC().Add(3 * time.Hour)
-	server.writeSecret("app/expired", map[string]string{"expires_at": "2020-01-01"})
+	server.writeSecret("app/stale", map[string]string{"rotation_interval": "1h"})
 	server.writeSecret("app/due", map[string]string{"rotation_interval": "1h", "rotation_note": "  Rotate  it   in the console "})
-	server.writeSecret("app/soon", map[string]string{"expires_at": now.Add(73 * time.Hour).Format(time.RFC3339)})
+	server.writeSecret("app/soon", map[string]string{"rotation_interval": "76h"})
 	server.writeSecret("app/typo", map[string]string{"rotation_intervall": "30d"})
 	server.writeSecret("app/fine", map[string]string{"rotation_interval": "90d"})
 	server.writeSecret("app/untracked", map[string]string{"owner": "me"})
-	server.writeSecret("weird name/a#b?c%d", map[string]string{"expires_at": "2020-01-01"})
-	server.writeSecret("deleted/key", map[string]string{"expires_at": "2020-01-01", "rotation_typo": "x"})
+	server.writeSecret("weird name/a#b?c%d", map[string]string{"rotation_interval": "1h"})
+	server.writeSecret("deleted/key", map[string]string{"rotation_interval": "1h", "rotation_typo": "x"})
 	server.mustRoot(http.MethodDelete, "secret/data/deleted/key", nil)
-	server.writeSecret("destroyed/key", map[string]string{"expires_at": "2020-01-01"})
+	server.writeSecret("destroyed/key", map[string]string{"rotation_interval": "1h"})
 	server.mustRoot(http.MethodPost, "secret/destroy/destroyed/key", map[string]any{"versions": []int{1}})
-	server.mustRoot(http.MethodPost, "secret/metadata/metadata-only/key", map[string]any{"custom_metadata": map[string]string{"expires_at": "2020-01-01"}})
+	server.mustRoot(http.MethodPost, "secret/metadata/metadata-only/key", map[string]any{"custom_metadata": map[string]string{"rotation_interval": "1h"}})
 	server.mustRoot(http.MethodPost, "secret/metadata/scheduled/key", map[string]any{"delete_version_after": "24h"})
-	server.writeSecret("scheduled/key", map[string]string{"expires_at": "2020-01-01"})
+	server.writeSecret("scheduled/key", map[string]string{"rotation_interval": "1h"})
 
 	jwtFile := filepath.Join(t.TempDir(), "token")
 	if err := os.WriteFile(jwtFile, []byte(serviceAccountJWT(t)), 0o600); err != nil {
@@ -366,14 +366,14 @@ func TestAgainstRealOpenBao(t *testing.T) {
 		if status, _ := server.request("LIST", "secret/metadata/", token, nil); status != http.StatusOK {
 			t.Errorf("list = %d", status)
 		}
-		if status, _ := server.request(http.MethodGet, "secret/metadata/app/expired", token, nil); status != http.StatusOK {
+		if status, _ := server.request(http.MethodGet, "secret/metadata/app/stale", token, nil); status != http.StatusOK {
 			t.Errorf("metadata read = %d", status)
 		}
-		status, body := server.request(http.MethodGet, "secret/data/app/expired", token, nil)
+		status, body := server.request(http.MethodGet, "secret/data/app/stale", token, nil)
 		if status != http.StatusForbidden || bytes.Contains(body, []byte("do-not-read")) {
 			t.Errorf("secret value read = %d: %s", status, body)
 		}
-		if status, _ := server.request(http.MethodPost, "secret/metadata/app/expired", token, map[string]any{"custom_metadata": map[string]string{}}); status != http.StatusForbidden {
+		if status, _ := server.request(http.MethodPost, "secret/metadata/app/stale", token, map[string]any{"custom_metadata": map[string]string{}}); status != http.StatusForbidden {
 			t.Errorf("metadata write = %d", status)
 		}
 	})
@@ -388,8 +388,8 @@ func TestAgainstRealOpenBao(t *testing.T) {
 			t.Errorf("tokens went from %d to %d", before, after)
 		}
 
-		title := "OpenBao: 3 expired, 1 due, 1 expiring soon, 1 invalid"
-		if !strings.HasPrefix(stdout, "scanned=11 tracked=7 findings=6\n--- "+title+" (priority=urgent) ---\n") {
+		title := "OpenBao: 4 due, 1 expiring soon, 1 invalid"
+		if !strings.HasPrefix(stdout, "scanned=11 tracked=7 findings=6\n--- "+title+" (priority=high) ---\n") {
 			t.Errorf("stdout:\n%s", stdout)
 		}
 		notifications := ntfy.take()
@@ -402,8 +402,8 @@ func TestAgainstRealOpenBao(t *testing.T) {
 		}
 		for header, want := range map[string]string{
 			"Title":    title,
-			"Priority": "urgent",
-			"Tags":     "rotating_light,key",
+			"Priority": "high",
+			"Tags":     "warning,key",
 			"Click":    "https://bao.example.com",
 		} {
 			if got := message.header.Get(header); got != want {
@@ -415,16 +415,17 @@ func TestAgainstRealOpenBao(t *testing.T) {
 		}
 
 		sections := strings.Split(message.body, "\n\n")
-		if len(sections) != 4 {
+		if len(sections) != 3 {
 			t.Fatalf("body:\n%s", message.body)
 		}
 		expected := []string{
-			"EXPIRED:\n- app/expired: expired 2020-01-01 (",
-			"\n- scheduled/key: expired 2020-01-01 (",
-			"\n- weird name/a#b?c%d: expired 2020-01-01 (",
-			"DUE FOR ROTATION:\n- app/due: due ",
+			"DUE FOR ROTATION:\n- ",
+			"\n- app/stale: due ",
+			"\n- scheduled/key: due ",
+			"\n- weird name/a#b?c%d: due ",
+			"\n- app/due: due ",
 			" (1h overdue, interval 1h)\n  Note: Rotate it in the console",
-			"EXPIRING SOON:\n- app/soon: expires " + now.Add(73*time.Hour).Format(time.DateOnly) + " (in 3d)",
+			"EXPIRING SOON:\n- app/soon: due " + now.Add(73*time.Hour).Format(time.DateOnly) + " (in 3d, interval 76h)",
 			"INVALID METADATA:\n- app/typo: metadata error: unknown metadata key \"rotation_intervall\"",
 		}
 		for _, want := range expected {

@@ -45,9 +45,10 @@ bao() {
 }
 
 bao secrets enable -path=e2e -version=2 kv
-bao kv put -mount=e2e app/expired value=do-not-read
-bao kv metadata put -mount=e2e -custom-metadata=expires_at=2020-01-01 \
-  -custom-metadata="rotation_note=Regenerate it upstream" app/expired
+bao kv put -mount=e2e app/soon value=do-not-read
+bao kv metadata put -mount=e2e -custom-metadata=rotation_interval=1h \
+  -custom-metadata=rotation_warn_before=1h \
+  -custom-metadata="rotation_note=Regenerate it upstream" app/soon
 bao kv put -mount=e2e app/fine value=do-not-read
 bao kv metadata put -mount=e2e -custom-metadata=rotation_interval=90d app/fine
 bao kv put -mount=e2e app/typo value=do-not-read
@@ -83,9 +84,9 @@ logs=$(kubectl --namespace rotation logs job/e2e)
 echo "${logs}"
 
 expected_logs="scanned=4 tracked=3 findings=2
---- OpenBao: 1 expired, 1 invalid (priority=urgent) ---
-EXPIRED:
-- app/expired: expired 2020-01-01 ("
+--- OpenBao: 1 expiring soon, 1 invalid (priority=default) ---
+EXPIRING SOON:
+- app/soon: due "
 if [[ "${logs}" != "${expected_logs}"* ]]; then
   echo "unexpected job output" >&2
   exit 1
@@ -117,9 +118,9 @@ expect() {
     exit 1
   fi
 }
-expect .title "OpenBao: 1 expired, 1 invalid"
-expect .priority 5
-expect '.tags | join(",")' "rotating_light,key"
+expect .title "OpenBao: 1 expiring soon, 1 invalid"
+expect .priority 3
+expect '.tags | join(",")' "key"
 expect .click "https://bao.example.com"
 expect '.message | split("\n") | .[2]' "  Note: Regenerate it upstream"
 expect '.message | split("\n") | .[5]' '- app/typo: metadata error: unknown metadata key "rotation_intervall"'

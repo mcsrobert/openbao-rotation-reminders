@@ -30,7 +30,6 @@ type style struct {
 }
 
 var styles = map[reminder.Severity]style{
-	reminder.SeverityExpired:  {"EXPIRED", "expired", "expired", "expired", "urgent", "rotating_light,key"},
 	reminder.SeverityDue:      {"DUE FOR ROTATION", "due", "due for rotation", "due for rotation", "high", "warning,key"},
 	reminder.SeverityUpcoming: {"EXPIRING SOON", "expiring soon", "expiring soon", "expiring soon", "default", "key"},
 	reminder.SeverityInvalid:  {"INVALID METADATA", "invalid", "has invalid rotation metadata", "have invalid rotation metadata", "default", "key"},
@@ -46,7 +45,7 @@ type Digest struct {
 }
 
 // Build returns the digest for findings, which must not be empty. Findings
-// are grouped by severity and ordered by their earliest deadline, then key.
+// are grouped by severity and ordered by deadline, then key.
 // The priority and tags follow the most urgent finding.
 func Build(findings []reminder.Finding) Digest {
 	ordered := slices.Clone(findings)

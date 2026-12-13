@@ -38,11 +38,11 @@ func TestPublish(t *testing.T) {
 	defer server.Close()
 
 	err := newClient(t, server.URL+"/").Publish(t.Context(), Message{
-		Title:    "OpenBao: clé expired\n",
-		Priority: "urgent",
-		Tags:     "rotating_light,key",
+		Title:    "OpenBao: clé due for rotation\n",
+		Priority: "high",
+		Tags:     "warning,key",
 		Click:    "https://bao.example.com",
-		Body:     "EXPIRED:\n- clé: expired",
+		Body:     "DUE FOR ROTATION:\n- clé: due",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -51,9 +51,9 @@ func TestPublish(t *testing.T) {
 		t.Errorf("request = %s %s", request.Method, request.URL.Path)
 	}
 	for header, want := range map[string]string{
-		"Title":        "=?utf-8?b?T3BlbkJhbzogY2zDqSBleHBpcmVkPw==?=",
-		"Priority":     "urgent",
-		"Tags":         "rotating_light,key",
+		"Title":        "=?utf-8?b?T3BlbkJhbzogY2zDqSBkdWUgZm9yIHJvdGF0aW9uPw==?=",
+		"Priority":     "high",
+		"Tags":         "warning,key",
 		"Click":        "https://bao.example.com",
 		"Content-Type": "text/plain; charset=utf-8",
 	} {
@@ -61,10 +61,10 @@ func TestPublish(t *testing.T) {
 			t.Errorf("%s = %q, want %q", header, got, want)
 		}
 	}
-	if body != "EXPIRED:\n- clé: expired" {
+	if body != "DUE FOR ROTATION:\n- clé: due" {
 		t.Errorf("body = %q", body)
 	}
-	if title, err := new(mime.WordDecoder).DecodeHeader(request.Header.Get("Title")); err != nil || title != "OpenBao: clé expired?" {
+	if title, err := new(mime.WordDecoder).DecodeHeader(request.Header.Get("Title")); err != nil || title != "OpenBao: clé due for rotation?" {
 		t.Errorf("decoded title = %q, %v", title, err)
 	}
 }
@@ -75,10 +75,10 @@ func TestPublishLeavesASCIITitlesAlone(t *testing.T) {
 		title = r.Header.Get("Title")
 	}))
 	defer server.Close()
-	if err := newClient(t, server.URL).Publish(t.Context(), Message{Title: "OpenBao: app/key\texpired"}); err != nil {
+	if err := newClient(t, server.URL).Publish(t.Context(), Message{Title: "OpenBao: app/key\tdue"}); err != nil {
 		t.Fatal(err)
 	}
-	if title != "OpenBao: app/key?expired" {
+	if title != "OpenBao: app/key?due" {
 		t.Errorf("title = %q", title)
 	}
 }
