@@ -31,7 +31,7 @@ type style struct {
 
 var styles = map[reminder.Severity]style{
 	reminder.SeverityDue:      {"DUE FOR ROTATION", "due", "due for rotation", "due for rotation", "high", "warning,key"},
-	reminder.SeverityUpcoming: {"EXPIRING SOON", "expiring soon", "expiring soon", "expiring soon", "default", "key"},
+	reminder.SeverityUpcoming: {"DUE SOON", "due soon", "due soon", "due soon", "default", "key"},
 	reminder.SeverityInvalid:  {"INVALID METADATA", "invalid", "has invalid rotation metadata", "have invalid rotation metadata", "default", "key"},
 }
 

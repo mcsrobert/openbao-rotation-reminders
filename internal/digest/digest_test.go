@@ -24,7 +24,7 @@ func TestBuildSingleFinding(t *testing.T) {
 		header   string
 	}{
 		{reminder.SeverityDue, "OpenBao: app/key due for rotation", "high", "warning,key", "DUE FOR ROTATION"},
-		{reminder.SeverityUpcoming, "OpenBao: app/key expiring soon", "default", "key", "EXPIRING SOON"},
+		{reminder.SeverityUpcoming, "OpenBao: app/key due soon", "default", "key", "DUE SOON"},
 		{reminder.SeverityInvalid, "OpenBao: app/key has invalid rotation metadata", "default", "key", "INVALID METADATA"},
 	}
 	for _, test := range tests {
@@ -43,14 +43,14 @@ func TestBuildTitles(t *testing.T) {
 		want       string
 	}{
 		{"several due", []reminder.Severity{reminder.SeverityDue, reminder.SeverityDue, reminder.SeverityDue}, "OpenBao: 3 secrets due for rotation"},
-		{"several upcoming", []reminder.Severity{reminder.SeverityUpcoming, reminder.SeverityUpcoming}, "OpenBao: 2 secrets expiring soon"},
+		{"several upcoming", []reminder.Severity{reminder.SeverityUpcoming, reminder.SeverityUpcoming}, "OpenBao: 2 secrets due soon"},
 		{"several invalid", []reminder.Severity{reminder.SeverityInvalid, reminder.SeverityInvalid}, "OpenBao: 2 secrets have invalid rotation metadata"},
-		{"due and upcoming", []reminder.Severity{reminder.SeverityUpcoming, reminder.SeverityDue, reminder.SeverityDue}, "OpenBao: 2 due, 1 expiring soon"},
-		{"upcoming and invalid", []reminder.Severity{reminder.SeverityInvalid, reminder.SeverityUpcoming, reminder.SeverityUpcoming}, "OpenBao: 2 expiring soon, 1 invalid"},
+		{"due and upcoming", []reminder.Severity{reminder.SeverityUpcoming, reminder.SeverityDue, reminder.SeverityDue}, "OpenBao: 2 due, 1 due soon"},
+		{"upcoming and invalid", []reminder.Severity{reminder.SeverityInvalid, reminder.SeverityUpcoming, reminder.SeverityUpcoming}, "OpenBao: 2 due soon, 1 invalid"},
 		{
 			"all severities",
 			[]reminder.Severity{reminder.SeverityInvalid, reminder.SeverityUpcoming, reminder.SeverityDue},
-			"OpenBao: 1 due, 1 expiring soon, 1 invalid",
+			"OpenBao: 1 due, 1 due soon, 1 invalid",
 		},
 	}
 	for _, test := range tests {
@@ -105,7 +105,7 @@ func TestBuildBody(t *testing.T) {
 - a/second: due a
 - b/second: due c
 
-EXPIRING SOON:
+DUE SOON:
 - github/token: due 2026-06-02 (in 1d, interval 30d)
   Note: Regenerate the PAT in GitHub
 
@@ -114,7 +114,7 @@ INVALID METADATA:
 	if got.Body != want {
 		t.Errorf("body:\n%s\nwant:\n%s", got.Body, want)
 	}
-	if got.Title != "OpenBao: 3 due, 1 expiring soon, 1 invalid" {
+	if got.Title != "OpenBao: 3 due, 1 due soon, 1 invalid" {
 		t.Errorf("title = %q", got.Title)
 	}
 }

@@ -84,8 +84,8 @@ logs=$(kubectl --namespace rotation logs job/e2e)
 echo "${logs}"
 
 expected_logs="scanned=4 tracked=3 findings=2
---- OpenBao: 1 expiring soon, 1 invalid (priority=default) ---
-EXPIRING SOON:
+--- OpenBao: 1 due soon, 1 invalid (priority=default) ---
+DUE SOON:
 - app/soon: due "
 if [[ "${logs}" != "${expected_logs}"* ]]; then
   echo "unexpected job output" >&2
@@ -118,7 +118,7 @@ expect() {
     exit 1
   fi
 }
-expect .title "OpenBao: 1 expiring soon, 1 invalid"
+expect .title "OpenBao: 1 due soon, 1 invalid"
 expect .priority 3
 expect '.tags | join(",")' "key"
 expect .click "https://bao.example.com"

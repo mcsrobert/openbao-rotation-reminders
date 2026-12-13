@@ -243,12 +243,12 @@ func TestRunPublishesADigest(t *testing.T) {
 - app/due: due 2026-05-30 (2d overdue, interval 90d)
   Note: Regenerate in the console
 
-EXPIRING SOON:
+DUE SOON:
 - app/soon: due 2026-06-02 (in 1d, interval 93d)
 
 INVALID METADATA:
 - app/typo: metadata error: unknown metadata key "rotation_intervall"`
-	wantTitle := "OpenBao: 1 due, 1 expiring soon, 1 invalid"
+	wantTitle := "OpenBao: 1 due, 1 due soon, 1 invalid"
 	wantStdout := "scanned=7 tracked=4 findings=3\n--- " + wantTitle + " (priority=high) ---\n" + wantBody + "\n"
 	if got.status != 0 || got.stdout != wantStdout || got.stderr != "" {
 		t.Fatalf("status %d\nstdout:\n%s\nwant:\n%s\nstderr:\n%s", got.status, got.stdout, wantStdout, got.stderr)

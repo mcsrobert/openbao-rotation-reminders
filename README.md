@@ -51,7 +51,7 @@ with a future deletion time, from `delete_version_after`, still counts.
 | Severity | When | Digest section | ntfy priority and tags |
 | --- | --- | --- | --- |
 | Due | `created_time` plus `rotation_interval` has passed | `DUE FOR ROTATION` | `high`, `warning,key` |
-| Upcoming | Within `rotation_warn_before` of the deadline | `EXPIRING SOON` | `default`, `key` |
+| Upcoming | Within `rotation_warn_before` of the deadline | `DUE SOON` | `default`, `key` |
 | Invalid | Invalid metadata and nothing more urgent | `INVALID METADATA` | `default`, `key` |
 
 Metadata is invalid when it has an unknown `rotation_*` key, a malformed
