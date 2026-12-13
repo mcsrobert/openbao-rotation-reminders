@@ -4,7 +4,7 @@
   "additionalProperties": false,
   "required": ["openbao", "ntfy"],
   "definitions": {
-    "duration": { "type": "string", "pattern": "^[0-9]+[hdw]$" },
+    "duration": { "type": "string", "pattern": "^[0-9]+[hdwy]$" },
     "name": { "type": "string", "pattern": "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$", "maxLength": 253 },
     "url": { "type": "string", "pattern": "^https?://[^/?#@\\s]+(/[^?#\\s]*)?$" }
   },

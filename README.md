@@ -26,8 +26,8 @@ Set these keys in a secret's `custom_metadata`:
 | `rotation_warn_before` | Optional lead time, `0` allowed. Defaults to `DEFAULT_WARN_BEFORE` (`7d`) |
 | `rotation_note` | Optional instructions shown in the digest. Whitespace is collapsed |
 
-Durations are a whole number followed by `h` (hours), `d` (days) or `w`
-(weeks).
+Durations are a whole number followed by `h` (hours), `d` (days), `w`
+(weeks) or `y` (years). A year is exactly 365 days.
 
 ```sh
 bao kv metadata patch -mount=homelab \
