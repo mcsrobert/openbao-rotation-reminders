@@ -23,7 +23,6 @@ func TestBuildSingleFinding(t *testing.T) {
 		tags     string
 		header   string
 	}{
-		{reminder.SeverityExpired, "OpenBao: app/key expired", "urgent", "rotating_light,key", "EXPIRED"},
 		{reminder.SeverityDue, "OpenBao: app/key due for rotation", "high", "warning,key", "DUE FOR ROTATION"},
 		{reminder.SeverityUpcoming, "OpenBao: app/key expiring soon", "default", "key", "EXPIRING SOON"},
 		{reminder.SeverityInvalid, "OpenBao: app/key has invalid rotation metadata", "default", "key", "INVALID METADATA"},
@@ -43,16 +42,15 @@ func TestBuildTitles(t *testing.T) {
 		severities []reminder.Severity
 		want       string
 	}{
-		{"several expired", []reminder.Severity{reminder.SeverityExpired, reminder.SeverityExpired}, "OpenBao: 2 secrets expired"},
 		{"several due", []reminder.Severity{reminder.SeverityDue, reminder.SeverityDue, reminder.SeverityDue}, "OpenBao: 3 secrets due for rotation"},
 		{"several upcoming", []reminder.Severity{reminder.SeverityUpcoming, reminder.SeverityUpcoming}, "OpenBao: 2 secrets expiring soon"},
 		{"several invalid", []reminder.Severity{reminder.SeverityInvalid, reminder.SeverityInvalid}, "OpenBao: 2 secrets have invalid rotation metadata"},
-		{"expired and due", []reminder.Severity{reminder.SeverityDue, reminder.SeverityExpired, reminder.SeverityDue}, "OpenBao: 1 expired, 2 due"},
+		{"due and upcoming", []reminder.Severity{reminder.SeverityUpcoming, reminder.SeverityDue, reminder.SeverityDue}, "OpenBao: 2 due, 1 expiring soon"},
 		{"upcoming and invalid", []reminder.Severity{reminder.SeverityInvalid, reminder.SeverityUpcoming, reminder.SeverityUpcoming}, "OpenBao: 2 expiring soon, 1 invalid"},
 		{
 			"all severities",
-			[]reminder.Severity{reminder.SeverityInvalid, reminder.SeverityUpcoming, reminder.SeverityDue, reminder.SeverityExpired},
-			"OpenBao: 1 expired, 1 due, 1 expiring soon, 1 invalid",
+			[]reminder.Severity{reminder.SeverityInvalid, reminder.SeverityUpcoming, reminder.SeverityDue},
+			"OpenBao: 1 due, 1 expiring soon, 1 invalid",
 		},
 	}
 	for _, test := range tests {
@@ -93,30 +91,30 @@ func TestBuildPriorityFollowsTheMostUrgentFinding(t *testing.T) {
 
 func TestBuildBody(t *testing.T) {
 	invalid := finding(reminder.SeverityInvalid, "app/typo", 0, `metadata error: unknown metadata key "rotation_intervall"`)
-	expired := finding(reminder.SeverityExpired, "github/token", -24*time.Hour, "expired 2026-05-31 (1d ago)", "due 2026-05-01 (31d overdue, interval 30d)")
-	expired.Note = "Regenerate the PAT in GitHub"
+	upcoming := finding(reminder.SeverityUpcoming, "github/token", 24*time.Hour, "due 2026-06-02 (in 1d, interval 30d)")
+	upcoming.Note = "Regenerate the PAT in GitHub"
 	got := Build([]reminder.Finding{
 		finding(reminder.SeverityDue, "z/late", -2*time.Hour, "due b"),
 		invalid,
 		finding(reminder.SeverityDue, "b/second", -time.Hour, "due c"),
-		expired,
+		upcoming,
 		finding(reminder.SeverityDue, "a/second", -time.Hour, "due a"),
 	})
-	want := `EXPIRED:
-- github/token: expired 2026-05-31 (1d ago); due 2026-05-01 (31d overdue, interval 30d)
-  Note: Regenerate the PAT in GitHub
-
-DUE FOR ROTATION:
+	want := `DUE FOR ROTATION:
 - z/late: due b
 - a/second: due a
 - b/second: due c
+
+EXPIRING SOON:
+- github/token: due 2026-06-02 (in 1d, interval 30d)
+  Note: Regenerate the PAT in GitHub
 
 INVALID METADATA:
 - app/typo: metadata error: unknown metadata key "rotation_intervall"`
 	if got.Body != want {
 		t.Errorf("body:\n%s\nwant:\n%s", got.Body, want)
 	}
-	if got.Title != "OpenBao: 1 expired, 3 due, 1 invalid" {
+	if got.Title != "OpenBao: 3 due, 1 expiring soon, 1 invalid" {
 		t.Errorf("title = %q", got.Title)
 	}
 }
@@ -124,7 +122,7 @@ INVALID METADATA:
 func TestBuildDoesNotReorderItsInput(t *testing.T) {
 	findings := []reminder.Finding{
 		finding(reminder.SeverityInvalid, "b", 0, "reason"),
-		finding(reminder.SeverityExpired, "a", 0, "reason"),
+		finding(reminder.SeverityDue, "a", 0, "reason"),
 	}
 	Build(findings)
 	if findings[0].Key != "b" {
@@ -140,7 +138,7 @@ func TestTruncate(t *testing.T) {
 
 	var lines []string
 	for i := range 200 {
-		lines = append(lines, fmt.Sprintf("- secret/%03d: expired 2026-05-01 (31d ago) é", i))
+		lines = append(lines, fmt.Sprintf("- secret/%03d: due 2026-05-01 (31d overdue, interval 90d) é", i))
 	}
 	body := strings.Join(lines, "\n")
 	got := Truncate(body)

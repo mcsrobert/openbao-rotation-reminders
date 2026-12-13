@@ -1,8 +1,8 @@
 # OpenBao rotation reminders
 
 A Kubernetes `CronJob` that sends one daily [ntfy](https://ntfy.sh) digest of
-the OpenBao KV v2 secrets that are expired, due for rotation, expiring soon or
-have invalid reminder metadata.
+the OpenBao KV v2 secrets that are due for rotation, due soon or have invalid
+reminder metadata.
 
 Each secret declares its own reminder in its KV v2 `custom_metadata`, so you
 can add or change one in the OpenBao web UI or with `bao kv metadata patch`,
@@ -15,6 +15,9 @@ the mount's metadata, never reads secret values and does not rotate anything.
 > rotated.** Any write resets it, including one that rewrites the same value.
 > Metadata-only changes, such as editing `custom_metadata`, do not.
 
+When you add reminder metadata to a secret, rotate the secret at the same time.
+The fresh version gives an accurate deadline and proves the new value works.
+
 ## Reminder metadata
 
 Set these keys in a secret's `custom_metadata`:
@@ -22,7 +25,6 @@ Set these keys in a secret's `custom_metadata`:
 | Key | Value |
 | --- | --- |
 | `rotation_interval` | Positive duration, such as `90d`, measured from the current version's `created_time` |
-| `expires_at` | Fixed expiry: `YYYY-MM-DD` (midnight UTC) or an RFC 3339 timestamp with a time zone offset |
 | `rotation_warn_before` | Optional lead time, `0` allowed. Defaults to `DEFAULT_WARN_BEFORE` (`7d`) |
 | `rotation_note` | Optional instructions shown in the digest. Whitespace is collapsed |
 
@@ -34,16 +36,11 @@ bao kv metadata patch -mount=homelab \
   -custom-metadata=rotation_interval=80d \
   -custom-metadata="rotation_note=Regenerate in the Tailscale admin console" \
   tailscale/auth-key
-
-bao kv metadata patch -mount=homelab \
-  -custom-metadata=expires_at=2027-03-01 \
-  -custom-metadata=rotation_warn_before=30d \
-  github/token
 ```
 
-A secret is tracked when it has at least one key that starts with `rotation_`
-or `expire`, ignoring case. Typos therefore show up instead of silently
-disabling a reminder.
+A secret is tracked when it has at least one key that starts with `rotation_`,
+ignoring case. Typos therefore show up instead of silently disabling a
+reminder. Other keys, such as `expires_at`, are ignored.
 
 A secret is skipped entirely when its current version is soft-deleted (its
 `deletion_time` has passed), destroyed, or when it has no version yet. A version
@@ -53,26 +50,22 @@ with a future deletion time, from `delete_version_after`, still counts.
 
 | Severity | When | Digest section | ntfy priority and tags |
 | --- | --- | --- | --- |
-| Expired | `expires_at` has passed | `EXPIRED` | `urgent`, `rotating_light,key` |
 | Due | `created_time` plus `rotation_interval` has passed | `DUE FOR ROTATION` | `high`, `warning,key` |
-| Upcoming | Within `rotation_warn_before` of either deadline | `EXPIRING SOON` | `default`, `key` |
+| Upcoming | Within `rotation_warn_before` of the deadline | `EXPIRING SOON` | `default`, `key` |
 | Invalid | Invalid metadata and nothing more urgent | `INVALID METADATA` | `default`, `key` |
 
-Metadata is invalid when it has an unknown `rotation_*` or `expire*` key, a
-malformed value, `rotation_warn_before` or `rotation_note` without a deadline,
+Metadata is invalid when it has an unknown `rotation_*` key, a malformed
+value, `rotation_warn_before` or `rotation_note` without `rotation_interval`,
 or an active current version without a `created_time`. When a secret is also
-expired, due or upcoming, the more urgent severity wins and the problem is
-added to its reasons as `metadata error: ...`.
+due or upcoming, the problem is added to its reasons as
+`metadata error: ...`.
 
 One run sends at most one notification. Its priority and tags follow the most
 urgent finding. Findings are grouped by severity and sorted by deadline, then
 key:
 
 ```text
-OpenBao: 1 expired, 1 due, 1 invalid
-
-EXPIRED:
-- github/token: expired 2027-03-01 (2d ago)
+OpenBao: 1 due, 1 invalid
 
 DUE FOR ROTATION:
 - tailscale/auth-key: due 2027-02-20 (11d overdue, interval 80d)

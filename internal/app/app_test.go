@@ -227,32 +227,29 @@ func execute(t *testing.T, env map[string]string) run {
 
 func TestRunPublishesADigest(t *testing.T) {
 	bao := newFakeBao(t, map[string]string{
-		"app/expired":     custom(`{"expires_at":"2026-05-01"}`),
+		"app/expires":     custom(`{"expires_at":"2026-05-01"}`),
 		"app/due":         custom(`{"rotation_interval":"90d","rotation_note":"Regenerate in\n the console"}`),
-		"app/soon":        custom(`{"expires_at":"2026-06-07"}`),
+		"app/soon":        custom(`{"rotation_interval":"93d"}`),
 		"app/typo":        custom(`{"rotation_intervall":"90d"}`),
 		"app/fine":        custom(`{"rotation_interval":"180d"}`),
 		"other/untracked": custom(`{"owner":"me"}`),
-		"other/deleted":   `{"current_version":1,"versions":{"1":{"created_time":"2026-03-01T12:00:00Z","deletion_time":"2026-04-01T00:00:00Z"}},"custom_metadata":{"expires_at":"2020-01-01"}}`,
+		"other/deleted":   `{"current_version":1,"versions":{"1":{"created_time":"2026-03-01T12:00:00Z","deletion_time":"2026-04-01T00:00:00Z"}},"custom_metadata":{"rotation_interval":"1d"}}`,
 	})
 	ntfy := newFakeNtfy(t)
 
 	got := execute(t, environment(t, bao, ntfy))
 
-	wantBody := `EXPIRED:
-- app/expired: expired 2026-05-01 (31d ago)
-
-DUE FOR ROTATION:
+	wantBody := `DUE FOR ROTATION:
 - app/due: due 2026-05-30 (2d overdue, interval 90d)
   Note: Regenerate in the console
 
 EXPIRING SOON:
-- app/soon: expires 2026-06-07 (in 5d)
+- app/soon: due 2026-06-02 (in 1d, interval 93d)
 
 INVALID METADATA:
 - app/typo: metadata error: unknown metadata key "rotation_intervall"`
-	wantTitle := "OpenBao: 1 expired, 1 due, 1 expiring soon, 1 invalid"
-	wantStdout := "scanned=7 tracked=5 findings=4\n--- " + wantTitle + " (priority=urgent) ---\n" + wantBody + "\n"
+	wantTitle := "OpenBao: 1 due, 1 expiring soon, 1 invalid"
+	wantStdout := "scanned=7 tracked=4 findings=3\n--- " + wantTitle + " (priority=high) ---\n" + wantBody + "\n"
 	if got.status != 0 || got.stdout != wantStdout || got.stderr != "" {
 		t.Fatalf("status %d\nstdout:\n%s\nwant:\n%s\nstderr:\n%s", got.status, got.stdout, wantStdout, got.stderr)
 	}
@@ -267,8 +264,8 @@ INVALID METADATA:
 	}
 	for header, want := range map[string]string{
 		"Title":    wantTitle,
-		"Priority": "urgent",
-		"Tags":     "rotating_light,key",
+		"Priority": "high",
+		"Tags":     "warning,key",
 		"Click":    "https://bao.example.com",
 	} {
 		if got := message.header.Get(header); got != want {
@@ -310,7 +307,7 @@ func TestRunOfAnEmptyMount(t *testing.T) {
 func TestRunTruncatesTheNotificationButLogsEverything(t *testing.T) {
 	secrets := map[string]string{}
 	for i := range 150 {
-		secrets[fmt.Sprintf("app/a-rather-long-secret-name-%03d", i)] = custom(`{"expires_at":"2026-05-01"}`)
+		secrets[fmt.Sprintf("app/a-rather-long-secret-name-%03d", i)] = custom(`{"rotation_interval":"90d"}`)
 	}
 	bao := newFakeBao(t, secrets)
 	ntfy := newFakeNtfy(t)
@@ -319,14 +316,14 @@ func TestRunTruncatesTheNotificationButLogsEverything(t *testing.T) {
 	if got.status != 0 {
 		t.Fatalf("got %+v", got)
 	}
-	if !strings.Contains(got.stdout, "- app/a-rather-long-secret-name-149: expired") {
+	if !strings.Contains(got.stdout, "- app/a-rather-long-secret-name-149: due") {
 		t.Error("the log does not list every finding")
 	}
 	body := ntfy.received()[0].body
 	if len(body) > 4096 || !strings.HasSuffix(body, "\n... (truncated; check pod logs for full list)") {
 		t.Errorf("notification body is %d bytes:\n%s", len(body), body)
 	}
-	if !strings.Contains(got.stdout, "OpenBao: 150 secrets expired (priority=urgent)") {
+	if !strings.Contains(got.stdout, "OpenBao: 150 secrets due for rotation (priority=high)") {
 		t.Errorf("stdout:\n%s", got.stdout)
 	}
 }
@@ -408,7 +405,7 @@ func TestRunOpenBaoErrors(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			bao := newFakeBao(t, map[string]string{"app/key": custom(`{"expires_at":"2020-01-01"}`)})
+			bao := newFakeBao(t, map[string]string{"app/key": custom(`{"rotation_interval":"1d"}`)})
 			ntfy := newFakeNtfy(t)
 			env := environment(t, bao, ntfy)
 			test.setup(bao, env)
@@ -437,7 +434,7 @@ func TestRunRevocationFailureIsOnlyAWarning(t *testing.T) {
 }
 
 func TestRunRevocationFailureDoesNotMaskAnotherError(t *testing.T) {
-	bao := newFakeBao(t, map[string]string{"app/key": custom(`{"expires_at":"2020-01-01"}`)})
+	bao := newFakeBao(t, map[string]string{"app/key": custom(`{"rotation_interval":"1d"}`)})
 	bao.revokeStatus = http.StatusForbidden
 	ntfy := newFakeNtfy(t)
 	ntfy.status = http.StatusInternalServerError
@@ -462,14 +459,14 @@ func TestRunDoesNotRevokeBatchTokens(t *testing.T) {
 }
 
 func TestRunNotificationErrors(t *testing.T) {
-	bao := newFakeBao(t, map[string]string{"app/key": custom(`{"expires_at":"2020-01-01"}`)})
+	bao := newFakeBao(t, map[string]string{"app/key": custom(`{"rotation_interval":"1d"}`)})
 	ntfy := newFakeNtfy(t)
 	ntfy.status = http.StatusTooManyRequests
 	got := execute(t, environment(t, bao, ntfy))
 	if got.status != 1 || got.stderr != "notification error: ntfy publish failed with HTTP 429\n" {
 		t.Fatalf("got %+v", got)
 	}
-	if !strings.HasPrefix(got.stdout, "scanned=1 tracked=1 findings=1\n--- OpenBao: app/key expired (priority=urgent) ---\n") {
+	if !strings.HasPrefix(got.stdout, "scanned=1 tracked=1 findings=1\n--- OpenBao: app/key due for rotation (priority=high) ---\n") {
 		t.Errorf("stdout:\n%s", got.stdout)
 	}
 

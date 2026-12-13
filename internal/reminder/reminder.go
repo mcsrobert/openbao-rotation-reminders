@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -18,31 +19,29 @@ import (
 // The custom_metadata keys a secret uses to declare a reminder.
 const (
 	KeyInterval   = "rotation_interval"
-	KeyExpiresAt  = "expires_at"
 	KeyWarnBefore = "rotation_warn_before"
 	KeyNote       = "rotation_note"
 )
 
-var knownKeys = []string{KeyInterval, KeyExpiresAt, KeyWarnBefore, KeyNote}
+var knownKeys = []string{KeyInterval, KeyWarnBefore, KeyNote}
 
 // Severity orders findings, most urgent first.
 type Severity int
 
 // Severities, most urgent first.
 const (
-	SeverityExpired Severity = iota
-	SeverityDue
+	SeverityDue Severity = iota
 	SeverityUpcoming
 	SeverityInvalid
 )
 
 // Severities lists every severity, most urgent first.
-var Severities = []Severity{SeverityExpired, SeverityDue, SeverityUpcoming, SeverityInvalid}
+var Severities = []Severity{SeverityDue, SeverityUpcoming, SeverityInvalid}
 
 // Finding is a secret that needs attention.
 type Finding struct {
 	Severity Severity
-	// Time is the earliest deadline that triggered the finding, or the
+	// Time is the deadline that triggered the finding, or the
 	// evaluation time when only the metadata is invalid.
 	Time    time.Time
 	Key     string
@@ -53,7 +52,7 @@ type Finding struct {
 var errInactive = errors.New("the current version is not active")
 
 // Evaluate checks one secret's metadata at now. It reports whether the secret
-// declares a reminder, and a finding when the secret is expired, due, within
+// declares a reminder, and a finding when the secret is due, within
 // its warning period or has invalid reminder metadata.
 //
 // Secrets whose current version is deleted or destroyed, or that have no
@@ -61,13 +60,9 @@ var errInactive = errors.New("the current version is not active")
 func Evaluate(key string, metadata *openbao.Metadata, now time.Time, defaultWarnBefore time.Duration) (bool, *Finding) {
 	custom, err := customMetadata(metadata.CustomMetadata)
 	if err != nil {
-		return true, invalid(key, now, []string{err.Error()}, "")
+		return true, withErrors(&Finding{Key: key, Severity: SeverityInvalid, Time: now}, []string{err.Error()})
 	}
-	names := make([]string, 0, len(custom))
-	for name := range custom {
-		names = append(names, name)
-	}
-	slices.Sort(names)
+	names := slices.Sorted(maps.Keys(custom))
 	if !slices.ContainsFunc(names, isReminderKey) {
 		return false, nil
 	}
@@ -88,15 +83,14 @@ func Evaluate(key string, metadata *openbao.Metadata, now time.Time, defaultWarn
 		}
 	}
 
-	note := strings.Join(strings.Fields(custom[KeyNote]), " ")
+	finding := &Finding{Key: key, Note: strings.Join(strings.Fields(custom[KeyNote]), " "), Severity: SeverityInvalid, Time: now}
 	interval, hasInterval := custom[KeyInterval]
-	expiresAt, hasExpiresAt := custom[KeyExpiresAt]
 	warnBefore, hasWarnBefore := custom[KeyWarnBefore]
-	if !hasInterval && !hasExpiresAt {
+	if !hasInterval {
 		if _, hasNote := custom[KeyNote]; hasWarnBefore || hasNote {
-			errs = append(errs, "rotation_warn_before/rotation_note set without rotation_interval or expires_at")
+			errs = append(errs, "rotation_warn_before/rotation_note set without rotation_interval")
 		}
-		return true, invalid(key, now, errs, note)
+		return true, withErrors(finding, errs)
 	}
 
 	lead := defaultWarnBefore
@@ -108,78 +102,37 @@ func Evaluate(key string, metadata *openbao.Metadata, now time.Time, defaultWarn
 		}
 	}
 
-	finding := &Finding{Key: key, Note: note}
-	triggered := false
-	record := func(severity Severity, deadline time.Time, reason string) {
-		finding.Reasons = append(finding.Reasons, reason)
-		if !triggered || severity < finding.Severity {
-			finding.Severity = severity
-		}
-		if !triggered || deadline.Before(finding.Time) {
-			finding.Time = deadline
-		}
-		triggered = true
-	}
-
-	if hasExpiresAt {
-		if expires, err := ParseExpiresAt(expiresAt); err != nil {
-			errs = append(errs, "expires_at: "+err.Error())
-		} else {
-			date := formatDate(expires)
-			switch {
-			case !now.Before(expires):
-				record(SeverityExpired, expires, fmt.Sprintf("expired %s (%s ago)", date, FormatDelta(now.Sub(expires))))
-			case lead > 0 && !now.Before(expires.Add(-lead)):
-				record(SeverityUpcoming, expires, fmt.Sprintf("expires %s (in %s)", date, FormatDelta(expires.Sub(now))))
-			}
+	if parsed, err := ParseDuration(interval, false); err != nil {
+		errs = append(errs, "rotation_interval: "+err.Error())
+	} else if createdKnown {
+		due := created.Add(parsed)
+		date := formatDate(due)
+		label := strings.TrimSpace(interval)
+		switch {
+		case !now.Before(due):
+			finding.Severity, finding.Time = SeverityDue, due
+			finding.Reasons = append(finding.Reasons, fmt.Sprintf("due %s (%s overdue, interval %s)", date, FormatDelta(now.Sub(due)), label))
+		case lead > 0 && !now.Before(due.Add(-lead)):
+			finding.Severity, finding.Time = SeverityUpcoming, due
+			finding.Reasons = append(finding.Reasons, fmt.Sprintf("due %s (in %s, interval %s)", date, FormatDelta(due.Sub(now)), label))
 		}
 	}
 
-	if hasInterval {
-		if parsed, err := ParseDuration(interval, false); err != nil {
-			errs = append(errs, "rotation_interval: "+err.Error())
-		} else if createdKnown {
-			due := created.Add(parsed)
-			date := formatDate(due)
-			label := strings.TrimSpace(interval)
-			switch {
-			case !now.Before(due):
-				record(SeverityDue, due, fmt.Sprintf("due %s (%s overdue, interval %s)", date, FormatDelta(now.Sub(due)), label))
-			case lead > 0 && !now.Before(due.Add(-lead)):
-				record(SeverityUpcoming, due, fmt.Sprintf("due %s (in %s, interval %s)", date, FormatDelta(due.Sub(now)), label))
-			}
-		}
-	}
+	return true, withErrors(finding, errs)
+}
 
+func withErrors(finding *Finding, errs []string) *Finding {
 	for _, err := range errs {
-		finding.Reasons = append(finding.Reasons, metadataError(err))
+		finding.Reasons = append(finding.Reasons, "metadata error: "+err)
 	}
-	switch {
-	case triggered:
-		return true, finding
-	case len(errs) > 0:
-		finding.Severity, finding.Time = SeverityInvalid, now
-		return true, finding
-	default:
-		return true, nil
+	if len(finding.Reasons) == 0 {
+		return nil
 	}
-}
-
-func invalid(key string, now time.Time, errs []string, note string) *Finding {
-	reasons := make([]string, len(errs))
-	for i, err := range errs {
-		reasons[i] = metadataError(err)
-	}
-	return &Finding{Severity: SeverityInvalid, Time: now, Key: key, Reasons: reasons, Note: note}
-}
-
-func metadataError(err string) string {
-	return "metadata error: " + err
+	return finding
 }
 
 func isReminderKey(name string) bool {
-	lower := strings.ToLower(name)
-	return strings.HasPrefix(lower, "rotation_") || strings.HasPrefix(lower, "expire")
+	return strings.HasPrefix(strings.ToLower(name), "rotation_")
 }
 
 // customMetadata decodes custom_metadata into strings. Null values are

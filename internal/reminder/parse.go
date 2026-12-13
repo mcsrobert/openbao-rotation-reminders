@@ -11,7 +11,6 @@ import (
 
 var (
 	durationPattern = regexp.MustCompile(`^([0-9]+)([hdwy])$`)
-	datePattern     = regexp.MustCompile(`^[0-9]{4}-[0-9]{2}-[0-9]{2}$`)
 	durationUnits   = map[string]time.Duration{
 		"h": time.Hour,
 		"d": 24 * time.Hour,
@@ -68,23 +67,6 @@ func validOffset(text string) bool {
 	hours, hoursErr := strconv.Atoi(text[len(text)-5 : len(text)-3])
 	minutes, minutesErr := strconv.Atoi(text[len(text)-2:])
 	return hoursErr == nil && minutesErr == nil && hours <= 23 && minutes <= 59
-}
-
-// ParseExpiresAt parses a date, YYYY-MM-DD at midnight UTC, or an RFC 3339
-// timestamp.
-func ParseExpiresAt(value string) (time.Time, error) {
-	text := strings.TrimSpace(value)
-	if datePattern.MatchString(text) {
-		parsed, err := time.Parse(time.DateOnly, text)
-		if err != nil {
-			return time.Time{}, fmt.Errorf("invalid date %q", value)
-		}
-		return parsed, nil
-	}
-	if strings.ContainsAny(text, "Tt ") {
-		return ParseTimestamp(text)
-	}
-	return time.Time{}, fmt.Errorf("invalid expires_at %q (use YYYY-MM-DD or RFC3339)", value)
 }
 
 // FormatDelta formats a duration as whole days, hours or minutes, rounding
