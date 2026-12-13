@@ -10,17 +10,18 @@ import (
 )
 
 var (
-	durationPattern = regexp.MustCompile(`^([0-9]+)([hdw])$`)
+	durationPattern = regexp.MustCompile(`^([0-9]+)([hdwy])$`)
 	datePattern     = regexp.MustCompile(`^[0-9]{4}-[0-9]{2}-[0-9]{2}$`)
 	durationUnits   = map[string]time.Duration{
 		"h": time.Hour,
 		"d": 24 * time.Hour,
 		"w": 7 * 24 * time.Hour,
+		"y": 365 * 24 * time.Hour,
 	}
 )
 
-// ParseDuration parses a whole number followed by h, d or w, such as 80d,
-// 12w or 24h. Zero is only accepted with allowZero.
+// ParseDuration parses a whole number followed by h, d, w or y, such as 80d,
+// 12w, 24h or 1y. A year is 365 days. Zero is only accepted with allowZero.
 func ParseDuration(value string, allowZero bool) (time.Duration, error) {
 	match := durationPattern.FindStringSubmatch(strings.TrimSpace(value))
 	if match == nil {

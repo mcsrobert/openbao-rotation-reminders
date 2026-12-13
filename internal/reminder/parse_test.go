@@ -16,6 +16,8 @@ func TestParseDuration(t *testing.T) {
 		{value: "24h", want: 24 * time.Hour},
 		{value: "80d", want: 80 * 24 * time.Hour},
 		{value: "12w", want: 12 * 7 * 24 * time.Hour},
+		{value: "1y", want: 365 * 24 * time.Hour},
+		{value: "10y", want: 3650 * 24 * time.Hour},
 		{value: " 7d\n", want: 7 * 24 * time.Hour},
 		{value: "0d", allowZero: true, want: 0},
 		{value: "0h", allowZero: true, want: 0},
