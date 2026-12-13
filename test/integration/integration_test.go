@@ -388,7 +388,7 @@ func TestAgainstRealOpenBao(t *testing.T) {
 			t.Errorf("tokens went from %d to %d", before, after)
 		}
 
-		title := "OpenBao: 4 due, 1 expiring soon, 1 invalid"
+		title := "OpenBao: 4 due, 1 due soon, 1 invalid"
 		if !strings.HasPrefix(stdout, "scanned=11 tracked=7 findings=6\n--- "+title+" (priority=high) ---\n") {
 			t.Errorf("stdout:\n%s", stdout)
 		}
@@ -425,7 +425,7 @@ func TestAgainstRealOpenBao(t *testing.T) {
 			"\n- weird name/a#b?c%d: due ",
 			"\n- app/due: due ",
 			" (1h overdue, interval 1h)\n  Note: Rotate it in the console",
-			"EXPIRING SOON:\n- app/soon: due " + now.Add(73*time.Hour).Format(time.DateOnly) + " (in 3d, interval 76h)",
+			"DUE SOON:\n- app/soon: due " + now.Add(73*time.Hour).Format(time.DateOnly) + " (in 3d, interval 76h)",
 			"INVALID METADATA:\n- app/typo: metadata error: unknown metadata key \"rotation_intervall\"",
 		}
 		for _, want := range expected {
