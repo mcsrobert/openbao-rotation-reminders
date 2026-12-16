@@ -1,5 +1,31 @@
 # Changelog
 
+## [2.0.0](https://github.com/mcsrobert/openbao-rotation-reminders/compare/v1.1.0...v2.0.0) (2026-12-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* **reminder:** expires_at is no longer read. Secrets that only set expires_at stop being tracked, and the digest no longer has an EXPIRED section or urgent priority. Use rotation_interval instead.
+* **deps:** Update renovatebot/pre-commit-hooks ( 44.264.1 ➔ 45.4.0 )
+
+### Features
+
+* **duration:** accept y suffix for 365 days ([7789456](https://github.com/mcsrobert/openbao-rotation-reminders/commit/7789456db9d298ef2df6de9a6182d2b3e9e06609))
+* **reminder:** drop expires_at ([952d4a5](https://github.com/mcsrobert/openbao-rotation-reminders/commit/952d4a5efe9a11587d458427c13db2744145e140))
+
+
+### Bug Fixes
+
+* **container:** update docker.io/library/golang ( 4309855 ➔ 0265811 ) ([#33](https://github.com/mcsrobert/openbao-rotation-reminders/issues/33)) ([556e6e8](https://github.com/mcsrobert/openbao-rotation-reminders/commit/556e6e876efbbe681b4b5869fd124079b3aef8da))
+* **container:** update docker.io/library/golang ( 523e75d ➔ 0927a69 ) ([#62](https://github.com/mcsrobert/openbao-rotation-reminders/issues/62)) ([d4d2af3](https://github.com/mcsrobert/openbao-rotation-reminders/commit/d4d2af3b67278c51b6ffa8f3a7708ed48713c968))
+* **container:** update go ( 1.27.4 ➔ 1.27.5 ) ([#55](https://github.com/mcsrobert/openbao-rotation-reminders/issues/55)) ([babd0aa](https://github.com/mcsrobert/openbao-rotation-reminders/commit/babd0aa8ea76e0fd374d6c3ac10bc8a5619fbe43))
+* **digest:** label upcoming reminders as due soon ([cfede75](https://github.com/mcsrobert/openbao-rotation-reminders/commit/cfede7565657127774e75e6ab45ca38129239970))
+
+
+### Miscellaneous Chores
+
+* **deps:** Update renovatebot/pre-commit-hooks ( 44.264.1 ➔ 45.4.0 ) ([8c703ce](https://github.com/mcsrobert/openbao-rotation-reminders/commit/8c703ceb839ce2f1a3a2c8d3bd2f2e071f04df9f))
+
 ## [1.1.0](https://github.com/mcsrobert/openbao-rotation-reminders/compare/v1.0.1...v1.1.0) (2026-11-25)
 
 
