@@ -21,6 +21,7 @@ charts/openbao-rotation-reminders/ Helm chart
 test/integration/                  Tests against a real OpenBao dev server
 test/chart/                        Chart rendering tests
 test/e2e/                          kind test of the chart with OpenBao and ntfy
+test/lint/                         Lint checks run by `mise run lint`
 examples/                          OpenBao policy
 ```
 

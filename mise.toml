@@ -1,6 +1,7 @@
 min_version = "2026.10.0"
 
 [tools]
+actionlint = "1.7.12"
 "aqua:openbao/openbao/bao" = "2.7.4"
 gitleaks = "8.30.1"
 go = "1.27.5"
@@ -9,7 +10,13 @@ helm = "4.3.3"
 kind = "0.33.0"
 kubeconform = "0.8.0"
 kubectl = "1.37.3"
+markdownlint-cli2 = "0.25.0"
+node = "24.24.0"
 pre-commit = "4.7.0"
+python = "3.15.3"
+shellcheck = "0.12.0"
+uv = "0.13.15"
+yamllint = "1.38.0"
 yq = "4.55.1"
 zizmor = "1.33.1"
 
@@ -19,11 +26,36 @@ run = "pre-commit install"
 
 [tasks.lint]
 description = "Run all linters"
-run = [
-  "golangci-lint run ./...",
-  "pre-commit run --all-files",
-  "gitleaks git --redact --no-banner",
-]
+depends = ["lint:*"]
+
+[tasks."lint:go"]
+run = "golangci-lint run ./..."
+
+[tasks."lint:gitleaks"]
+run = "gitleaks git --redact --no-banner"
+
+[tasks."lint:text"]
+run = "python3 test/lint/text.py"
+
+[tasks."lint:yaml"]
+run = "yamllint --strict ."
+
+[tasks."lint:actions"]
+run = "actionlint"
+
+[tasks."lint:markdown"]
+run = "markdownlint-cli2 '**/*.md' '#CHANGELOG.md'"
+
+[tasks."lint:renovate"]
+run = "npx --yes --ignore-scripts --package \"renovate@${RENOVATE_VERSION}\" -- renovate-config-validator --strict .github/renovate.json5"
+
+[tasks."lint:renovate".env]
+LOG_LEVEL = "warn"
+# renovate: datasource=npm depName=renovate
+RENOVATE_VERSION = "45.43.3"
+
+[tasks."lint:zizmor"]
+run = "zizmor --offline .github/workflows"
 
 [tasks.test]
 description = "Run unit tests"
