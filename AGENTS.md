@@ -41,7 +41,7 @@ examples/                          OpenBao policy
 
 ## Validation
 
-Run `mise run setup` once per checkout.
+Run `mise install` once per checkout.
 
 ```sh
 mise run lint
@@ -55,7 +55,7 @@ mise run test:e2e      # needs Docker
 ## Git
 
 - Commit messages are conventional commits with a scope, such as
-  `fix(reminder): accept lowercase time zones`. A hook rejects anything else.
+  `fix(reminder): accept lowercase time zones`.
 - Changes reach `main` through a pull request, with the `ci` check passing.
 - Commit types decide releases: `feat` and `fix` create one, so use another type
   for changes that do not affect the image or chart.

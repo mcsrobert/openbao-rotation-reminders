@@ -9,7 +9,6 @@
     'github>mcsrobert/homelab//.github/renovate/merge-schedule.json5',
     ':dependencyDashboard',
     ':disableRateLimiting',
-    ':enablePreCommit',
   ],
   timezone: 'Europe/Amsterdam',
   dependencyDashboard: {
@@ -39,7 +38,7 @@
     },
     {
       description: 'Do not release for tools that are not in the image',
-      matchManagers: ['mise', 'pre-commit', 'custom.regex'],
+      matchManagers: ['mise', 'custom.regex'],
       matchDepNames: ['!go'],
       semanticCommitType: 'chore',
       commitMessagePrefix: null,
