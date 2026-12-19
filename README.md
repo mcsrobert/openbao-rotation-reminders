@@ -188,7 +188,7 @@ gh attestation verify \
 ## Development
 
 ```sh
-mise run setup
+mise install
 mise run lint
 mise run test
 mise run test:integration
