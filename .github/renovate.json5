@@ -20,7 +20,7 @@
     {
       description: 'Update annotated dependencies',
       customType: 'regex',
-      managerFilePatterns: ['/\\.ya?ml$/', '/\\.sh$/'],
+      managerFilePatterns: ['/\\.ya?ml$/', '/\\.sh$/', '/(^|/)mise\\.toml$/'],
       matchStrings: ['datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n.*[:=]\\s*["\']?(?<currentValue>[^"\'\\s]+)["\']?'],
       versioningTemplate: 'semver-coerced',
     },
@@ -43,6 +43,12 @@
       matchDepNames: ['!go'],
       semanticCommitType: 'chore',
       commitMessagePrefix: null,
+    },
+    {
+      description: 'Update the Renovate config validator weekly instead of on every release',
+      matchManagers: ['custom.regex'],
+      matchDepNames: ['renovate'],
+      schedule: ['on friday after 02:00 and before 04:00'],
     },
     {
       description: 'Do not mark major GitHub Actions updates as breaking changes',
