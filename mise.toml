@@ -47,7 +47,7 @@ run = "npx --yes --ignore-scripts --package \"renovate@${RENOVATE_VERSION}\" -- 
 [tasks."lint:renovate".env]
 LOG_LEVEL = "warn"
 # renovate: datasource=npm depName=renovate
-RENOVATE_VERSION = "45.51.2"
+RENOVATE_VERSION = "45.51.3"
 
 [tasks."lint:zizmor"]
 run = "zizmor --offline .github/workflows"
