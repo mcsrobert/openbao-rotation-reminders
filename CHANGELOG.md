@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.1](https://github.com/mcsrobert/openbao-rotation-reminders/compare/v2.0.0...v2.0.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **container:** update docker.io/library/golang ( 0927a69 ➔ 9e90ede ) ([#91](https://github.com/mcsrobert/openbao-rotation-reminders/issues/91)) ([c1423f4](https://github.com/mcsrobert/openbao-rotation-reminders/commit/c1423f40c156598d854284bee4b4ca1db6645596))
+
 ## [2.0.0](https://github.com/mcsrobert/openbao-rotation-reminders/compare/v1.1.0...v2.0.0) (2026-12-16)
 
 
