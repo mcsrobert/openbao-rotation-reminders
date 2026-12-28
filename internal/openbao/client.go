@@ -144,7 +144,7 @@ func (c *Client) ReadMetadata(ctx context.Context, key string) (*Metadata, error
 }
 
 func (c *Client) metadataURL(key string) *url.URL {
-	return c.base.JoinPath("v1", escapePath(c.mount), "metadata/"+escapePath(key))
+	return c.base.JoinPath("v1", escapePath(c.mount), "metadata/"+escapePath(key)) //nolint:gosec // G125 only recognizes url.PathEscape; dot segments are rejected by config and ListKeys.
 }
 
 // do sends a request and decodes a JSON response into out. With allowNotFound,
